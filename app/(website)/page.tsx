@@ -94,7 +94,7 @@ export default async function Home() {
       <div><span className="folio-label">The academy shop</span><h2 id="shop-title">At your <em>nail desk.</em></h2>
         <p>Check your course kit list first, then visit the shop for student kits and nail supplies.</p>
         <Link className="folio-button" href="/shop">Visit the shop <ArrowUpRight size={17} aria-hidden="true" /></Link></div>
-      <img src="/salon-colour-swatches-960.webp" srcSet="/salon-colour-swatches-480.webp 480w, /salon-colour-swatches-960.webp 960w" sizes="(max-width: 720px) 90vw, (max-width: 1580px) 42vw, 650px" width={960} height={1023} loading="lazy" alt="Fans of warm-toned polish swatches at Savannah Sky Salon" />
+      <img src="/savannah-sky-nail-equipment.jpg" width={1541} height={1020} loading="lazy" alt="Savannah Sky nail lamp, e-file and dust collector" />
     </div></section>
 
     <Reviews />
