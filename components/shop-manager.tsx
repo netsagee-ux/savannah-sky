@@ -6,10 +6,11 @@ import {gbp,sampleVisibility,type Product} from '@/lib/shop-types';
 import ShopProductEditor,{type SaveShop} from './shop-product-editor';
 import {ShopSettings,type ShopCategory,type ShopMethod,type ShopDiscount} from './shop-settings-editor';
 import ManagedOrderCard,{type ManagedOrder} from './shop-managed-orders';
+import ShopFrontEditor from './shop-front-editor';
 import './shop-manager.css';
 
 type View={items:Product[];methods:ShopMethod[];categories:ShopCategory[];discounts:ShopDiscount[];orders:ManagedOrder[];page:number;pageSize:number;total:number};
-const tabs=['Products','Categories','Delivery','Discounts','Orders'] as const;
+const tabs=['Products','Shop front','Categories','Delivery','Discounts','Orders'] as const;
 type Tab=typeof tabs[number];
 export default function ShopManager({onChange}:{onChange:()=>Promise<void>}) {
   const [view,setView]=useState<View|null>(null),[tab,setTab]=useState<Tab>('Products');
@@ -51,6 +52,7 @@ export default function ShopManager({onChange}:{onChange:()=>Promise<void>}) {
     {loadError&&<p role="alert">{loadError} <button className="underlink" onClick={()=>void refresh()}>Try again</button></p>}
     {error&&<p role="alert" className="notice">{error}</p>}<p className="status-message" role="status">{busy?'Saving…':message}</p>
     {!view?(!loadError&&<p role="status">Loading shop…</p>):<>
+    {tab==='Shop front'&&<ShopFrontEditor setBusy={setBusy}/>}
     {tab==='Products'&&(editing?<ShopProductEditor key={editing.id} id={editing.id} product={editing.product} categories={view.categories} busy={busy} save={save} close={()=>setEditing(null)}/>:
       <section className="admin-section"><div className="shop-admin-title"><h2>Your products</h2><button className="button" disabled={busy} onClick={()=>setEditing({product:null,id:crypto.randomUUID()})}>Add product</button></div>
         {!view.items.length&&<p>Add your first kit or supply.</p>}

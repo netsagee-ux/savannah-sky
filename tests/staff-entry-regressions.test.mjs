@@ -82,7 +82,7 @@ test('a temporary account lookup error leaves only the published course outline 
     '@/lib/payments':moduleUrl('export const hasCourseDelivery=()=>true,hasCoursePrice=()=>true;'),
     '@/app/chatgpt-auth':moduleUrl('export const getChatGPTUser=async()=>{throw Error("unavailable")}'),
     '@/lib/staff-navigation':await compile('lib/staff-navigation.ts',{}),
-    '@/lib/server':moduleUrl(`export const isOwnerEmail=async()=>false;export const enrolled=async()=>false;export const db=()=>({
+    '@/lib/server':moduleUrl(`export const courseCoverKey='c.thumbnail_key',thumbnailVersion=()=>null;export const isOwnerEmail=async()=>false;export const enrolled=async()=>false;export const db=()=>({
       prepare:()=>({bind:()=>({})}),batch:async()=>[
         {results:[{id:'test',title:'Example course',level:'Beginner',price:5000,published:globalThis.courseOutline.published,description:'Studio training',requirements:'No previous experience needed.\\n\\nA student kit is included.',class_dates:'Private entry code 12345',progression:'Develop your nail art portfolio.'}]},
         {results:[{id:'lesson',title:'Example lesson',has_video:1}]}

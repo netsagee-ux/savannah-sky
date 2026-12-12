@@ -13,7 +13,7 @@ import {merchantStatus} from '@/lib/sumup';
 import {hasCoursePrice} from '@/lib/payments';
 import {getChatGPTUser} from '@/app/chatgpt-auth';
 import {courseEditPath} from '@/lib/staff-navigation';
-import {db,enrolled,isOwnerEmail} from '@/lib/server';
+import {courseCoverKey,db,enrolled,isOwnerEmail,thumbnailVersion} from '@/lib/server';
 import './course.css';
 
 export const dynamic='force-dynamic';
@@ -26,7 +26,7 @@ export default async function Detail({params,searchParams}:{params:Promise<{id:s
   const authConfigured=Boolean(process.env.CLERK_SECRET_KEY && process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY);
   const [outline,account,merchant,paypal]=await Promise.all([
     database.batch([
-      database.prepare(`SELECT c.*,${courseInformationColumns},(SELECT value FROM settings WHERE id='course-format:'||c.id) AS format,(SELECT value FROM settings WHERE id='course-schedule:'||c.id) AS course_schedule,
+      database.prepare(`SELECT c.*,${courseCoverKey} AS cover_key,${courseInformationColumns},(SELECT value FROM settings WHERE id='course-format:'||c.id) AS format,(SELECT value FROM settings WHERE id='course-schedule:'||c.id) AS course_schedule,
         (SELECT value FROM settings WHERE id='cpd:'||c.id) AS cpd FROM courses AS c WHERE c.id=?`).bind(id),
       database.prepare("SELECT id,title,position,(video_key IS NOT NULL AND video_key<>'') AS has_video,(NULLIF(question,'') IS NOT NULL) AS has_quiz FROM course_lessons WHERE course_id=? ORDER BY position,id").bind(id),
     ],'read'),
@@ -34,8 +34,10 @@ export default async function Detail({params,searchParams}:{params:Promise<{id:s
     authConfigured?merchantStatus().catch(()=>null):null,
     authConfigured?directPayPalStatus().catch(()=>null):null,
   ]);
-  const course=outline[0].results[0] as Course|undefined;
-  if(!course)notFound();
+  const row=outline[0].results[0] as (Course & {cover_key:string|null}) | undefined;
+  if(!row)notFound();
+  const {cover_key,...details}=row;
+  const course={...details,thumbnail_key:thumbnailVersion(cover_key)};
   const schedule=parseSchedule(course.course_schedule);
   const publicSchedule={...schedule,dates:upcomingDates(schedule)};
   const conversion=isConversion(course);
@@ -54,7 +56,6 @@ export default async function Detail({params,searchParams}:{params:Promise<{id:s
   const priced=hasCoursePrice(course.price);
   const classroom=course.format!=='online';
   const paymentsOpen=Boolean(classroom && viewer && !access && priced && process.env.APP_ENCRYPTION_KEY && (merchant?.code || paypal));
-  const enquiry='/contact?course='+encodeURIComponent(course.title)+'#ask';
   const firstLesson=lessons[0];
   const learning=firstLesson?'/learn/'+encodeURIComponent(firstLesson.id):'/dashboard';
 
@@ -101,15 +102,15 @@ export default async function Detail({params,searchParams}:{params:Promise<{id:s
         <h2>{access?'Your course':!classroom?'Coming soon':priced?'£'+(course.price!/100).toFixed(2):'Ask about this class'}</h2>
         {classroom&&!access&&<p>Check the dates below before booking. Your joining instructions are available in My bookings after payment.</p>}
         {conversion&&!access&&<p>A nail qualification is required. The academy reviews your certificate before you can pay.</p>}
-        {classroom&&!access&&<CheckoutButton courseId={id} schedule={publicSchedule} scheduled={schedule.dates.length>0} signedIn={Boolean(user)} initialDate={initialDate}
+        {classroom&&!access&&<CheckoutButton courseId={id} courseTitle={course.title} canSignIn={Boolean(viewer)} schedule={publicSchedule} scheduled={schedule.dates.length>0} signedIn={Boolean(user)} initialDate={initialDate}
           bookable={paymentsOpen} qualificationRequired={conversion&&proof?.status!=='approved'} paypal={Boolean(paypal)} card={Boolean(merchant?.code)}/>}
         {!viewer?<><p role="status">Your account access couldn’t be checked just now.</p><form method="get" action={'/courses/'+encodeURIComponent(id)+'#enrol'}><button className="underlink" type="submit">Check access again</button></form></>:
           access?<>{viewer.owner?<a className="button" href={courseEditPath(id)}>Edit course</a>:<a className="button" href="/dashboard?view=student">My bookings</a>}{firstLesson&&<a className="underlink" href={learning}>Open supporting materials</a>}</>:
           !classroom?<p>Online courses are coming soon.</p>:
           conversion&&proof?.status!=='approved'?<>
-            {user?(proof?.status==='pending'?<p role="status">Your qualification is awaiting review.</p>:<>{proof?.status==='resubmit'&&<p>Please submit a clearer copy of your qualification.</p>}<QualificationForm courseId={id}/></>):<a className="button" href={'/sign-in?redirect_url='+encodeURIComponent('/courses/'+id+'#enrol')}>Sign in to submit qualification</a>}
+            {user?(proof?.status==='pending'?<p role="status">Your qualification is awaiting review.</p>:<>{proof?.status==='resubmit'&&<p>Please submit a clearer copy of your qualification.</p>}<QualificationForm courseId={id}/></>):null}
           </>:paymentsOpen?null:
-          <><p>Contact Carla about booking this class while online booking is unavailable.</p><a className="underlink" href={enquiry}>Ask about this class</a></>}
+          <p>Online booking is currently unavailable. Contact Carla to arrange your place.</p>}
           {classroom&&!access&&<p><a className="underlink" href="/payment-policy">Payment options, cancellations and refunds</a></p>}
       </aside>
     </div>

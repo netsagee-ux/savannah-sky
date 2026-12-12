@@ -2,7 +2,7 @@ import {redirect} from 'next/navigation';
 import {getChatGPTUser} from '@/app/chatgpt-auth';
 import StudentDesk, {type DeskCourse, type DeskOrder} from '@/components/student-desk';
 import {claimPaidOrders} from '@/lib/course-orders';
-import {db, isOwnerEmail, enrolmentOwner} from '@/lib/server';
+import {db, isOwnerEmail, enrolmentOwner, courseCoverKey, thumbnailVersion} from '@/lib/server';
 
 export const dynamic='force-dynamic';
 export const metadata={title:'My learning & orders'};
@@ -20,7 +20,7 @@ export default async function Dashboard({searchParams}:{searchParams:Promise<{vi
     const [,library,history]=await Promise.all([
       database.prepare('INSERT INTO profiles(id,email,name) VALUES(?,?,?) ON CONFLICT(id) DO UPDATE SET email=excluded.email,name=excluded.name')
         .bind(uid,email,user.displayName).run(),
-      database.prepare(`SELECT DISTINCT c.id,c.title,c.level,c.thumbnail_key,
+      database.prepare(`SELECT DISTINCT c.id,c.title,c.level,${courseCoverKey} AS thumbnail_key,
         (SELECT o.id FROM orders o JOIN settings b ON b.id='class-booking:'||o.id WHERE o.course_id=c.id AND o.user_id=? AND o.status='paid' ORDER BY o.paid_at DESC LIMIT 1) AS booking_id,
         (SELECT COUNT(*) FROM course_lessons l WHERE l.course_id=c.id) AS total,
         (SELECT COUNT(*) FROM progress p JOIN course_lessons l ON l.id=p.lesson_id WHERE l.course_id=c.id AND p.user_id=?) AS completed,
@@ -32,7 +32,7 @@ export default async function Dashboard({searchParams}:{searchParams:Promise<{vi
         FROM orders WHERE user_id=? OR (user_id LIKE 'guest/%' AND email=? AND status IN ('paid','requested','pending'))
         ORDER BY created_at DESC LIMIT 100`).bind(uid,email).all<DeskOrder>(),
     ]);
-    courses=library.results;
+    courses=library.results.map(row=>({...row,thumbnail_key:thumbnailVersion(row.thumbnail_key)}));
     orders=history.results;
   } catch {failed=true;}
   return <StudentDesk name={user.displayName} email={user.email} courses={courses} orders={orders} failed={failed} staff={isOwner} retiredDeveloper={!isOwner&&email==='netsagee@gmail.com'}/>;

@@ -6,8 +6,9 @@ export default function ContactForm({course='',topic}:{course?:string;topic?:str
   const [status,setStatus]=useState(''),[busy,setBusy]=useState(false);
   const sending=useRef(false);
   const attempt=useRef<{payload:string;id:string}|null>(null);
-  const interest=topic==='instalments'?'Payment plans':topic==='dates'?'Class dates':course?'Course availability':'Choosing a course';
+  const interest=topic==='instalments'?'Payment plans':topic==='dates'||topic==='availability'?'Class dates':course?'Course availability':'Choosing a course';
   const prompt=topic==='instalments'?'Could you let me know whether a payment plan is available for '+(course||'this course')+'?':
+    topic==='availability'?'I’m interested in '+(course||'a classroom course')+'. Which dates are available and how can I book?':
     topic==='dates'?'I’ve booked '+(course||'a classroom course')+' and would like to arrange my class date. My preferred date is ':
     course?'I’m interested in '+course+'. When can I enrol?':'';
 

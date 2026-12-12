@@ -9,14 +9,14 @@ import {revalidatePath} from 'next/cache';
 import {merchantStatus,salesSummary} from '@/lib/sumup';
 import {head as blobHead} from '@vercel/blob';
 import {classroomVideoCourse,lessonUploadCourse,lessonVideoTypes,maxLessonBytes} from '@/lib/lesson-upload';
-import {imageContentType} from '@/lib/video-security';import {safeHttps} from '@/lib/payment-security';import {admin,db,bucket} from '@/lib/server';
+import {imageContentType} from '@/lib/video-security';import {safeHttps} from '@/lib/payment-security';import {admin,db,bucket,lessonPreviewId,thumbnailVersion} from '@/lib/server';
 export async function GET(request:Request){
   if(!await admin())return Response.json({error:'Administrator access required'},{status:403});
   try{
     const params=new URL(request.url).searchParams;
     const tab=params.get('tab'),courseId=params.get('courseId');
     const all=!tab,store=db();
-    const fullCourses=`SELECT c.*,${courseInformationColumns},(SELECT value FROM settings WHERE id='course-format:'||c.id) AS format,
+    const fullCourses=`SELECT c.*,${courseInformationColumns},${lessonPreviewId} AS thumbnail_id,(SELECT value FROM settings WHERE id='course-format:'||c.id) AS format,
       (SELECT value FROM settings WHERE id='class-dates:'||c.id) AS class_dates,(SELECT value FROM settings WHERE id='course-schedule:'||c.id) AS course_schedule,(SELECT value FROM settings WHERE id='cpd:'||c.id) AS cpd,
       (SELECT count(*) FROM course_lessons l WHERE l.course_id=c.id) AS lesson_count,
       (SELECT count(*) FROM course_lessons l WHERE l.course_id=c.id AND nullif(l.video_key,'') IS NOT NULL) AS videos
@@ -36,7 +36,7 @@ export async function GET(request:Request){
         AND l.course_id=e.course_id) AS completed FROM enrollments e JOIN courses c ON c.id=e.course_id`;
     const [merchant,metrics,courses,enquiries,enrollments,recordings,reusable]=await Promise.all([
       all||tab==='Courses'?merchantStatus().catch(()=>null):null,all||tab==='Courses'||tab==='Payments'?salesSummary().catch(()=>null):null,
-      all||tab==='Courses'||(tab==='Lessons'&&!courseId)?store.prepare(fullCourses).all():tab==='Lessons'?store.prepare(`SELECT c.id,c.title,c.level,c.published,c.thumbnail_key,
+      all||tab==='Courses'||(tab==='Lessons'&&!courseId)?store.prepare(fullCourses).all():tab==='Lessons'?store.prepare(`SELECT c.id,c.title,c.level,c.published,c.thumbnail_key,${lessonPreviewId} AS thumbnail_id,
         (SELECT count(*) FROM course_lessons l WHERE l.course_id=c.id) AS lesson_count FROM courses c ORDER BY c.title`).all():null,
       all||tab==='Enquiries'?store.prepare('SELECT * FROM enquiries ORDER BY created_at DESC LIMIT 100').all():null,
       all||tab==='Students'?store.prepare(students).all():null,
@@ -48,8 +48,11 @@ export async function GET(request:Request){
         WHERE NOT EXISTS(SELECT 1 FROM lesson_assignments a WHERE a.lesson_id=l.id AND a.course_id=? AND a.active=1)
         ORDER BY l.title,course_title,l.id`).bind(courseId).all():null,
     ]);
-    return Response.json({sumupReady:merchant?Boolean(merchant.code):undefined,metrics,courses:courses?.results||[],
-      enquiries:enquiries?.results||[],enrollments:enrollments?.results||[],lessons:recordings?.results||[],reusableLessons:reusable?.results||[],
+    return Response.json({sumupReady:merchant?Boolean(merchant.code):undefined,metrics,
+      courses:courses?.results.map(row=>({...row,thumbnail_key:thumbnailVersion(row.thumbnail_key)}))||[],
+      enquiries:enquiries?.results||[],enrollments:enrollments?.results||[],
+      lessons:recordings?.results.map(row=>({...row,thumbnail_key:thumbnailVersion(row.thumbnail_key),video_key:row.video_key?'available':null}))||[],
+      reusableLessons:reusable?.results||[],
       directVideoUpload:Boolean(process.env.BLOB_READ_WRITE_TOKEN||process.env.BLOB_STORE_ID)},{headers:{'Cache-Control':'private, no-store'}});
   }catch{return Response.json({error:'Academy data could not be loaded.'},{status:503});}
 }

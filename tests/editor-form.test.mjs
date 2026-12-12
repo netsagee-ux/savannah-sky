@@ -80,3 +80,22 @@ test('client submission uses JSON and reports non-JSON host failures without res
   status=403;assert.match((await submitEditorForm('/api/admin',form)).result.error,/sign in again/i);
   assert.equal(form.get('title'),'Keep these edits');
 });
+
+test('editors work without AbortSignal.timeout and only close after a positive save acknowledgement', async t => {
+  const timeout = AbortSignal.timeout;
+  AbortSignal.timeout = undefined;
+  t.after(() => { AbortSignal.timeout = timeout; });
+  const form = new FormData();
+  form.set('title', 'My draft');
+  let reply;
+  t.mock.method(globalThis, 'fetch', async (_url, {signal}) => {
+    assert.ok(signal instanceof AbortSignal);
+    return Response.json(reply);
+  });
+  for (reply of [{}, {ok: false}, {ok: 'true'}, {error: 'Please retry'}]) {
+    await assert.rejects(submitEditorForm('/api/admin', form), /confirm the save|Please retry/);
+    assert.equal(form.get('title'), 'My draft');
+  }
+  reply = {ok: true};
+  assert.equal((await submitEditorForm('/api/admin', form)).result.ok, true);
+});

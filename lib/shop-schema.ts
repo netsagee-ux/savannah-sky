@@ -1,5 +1,8 @@
 import {db} from './server';
 const statements=[
+  `CREATE TABLE IF NOT EXISTS shop_front_photos (
+    slot INTEGER PRIMARY KEY CHECK(slot BETWEEN 0 AND 3), alt TEXT NOT NULL,
+    width INTEGER NOT NULL, height INTEGER NOT NULL, version TEXT NOT NULL, bytes BLOB NOT NULL)`,
   `CREATE TABLE IF NOT EXISTS shop_products (
     id TEXT PRIMARY KEY, title TEXT NOT NULL, description TEXT NOT NULL, price INTEGER NOT NULL CHECK(price>=50),
     published INTEGER NOT NULL DEFAULT 0, photo BLOB, mime TEXT, updated_at TEXT NOT NULL)`,

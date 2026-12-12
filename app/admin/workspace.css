@@ -118,7 +118,8 @@
 .studio-course-card h3 button { display:block; width:100%; padding:0; text-align:left; font:inherit; color:inherit; letter-spacing:inherit; }
 .studio-course-card h3 button:hover { text-decoration:underline; text-decoration-thickness:1px; text-underline-offset:3px; }
 .admin-area .studio-card-description { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:3; overflow:hidden; margin:9px 0 0; font:400 14px/1.48 var(--body); color:var(--deep); }
-.studio-course-photo { width:100%; aspect-ratio:1.95; height:auto; display:block; object-fit:cover; object-position:center 46%; margin-top:13px; border-radius:7px; }
+.admin-area .admin-thumbnail img { object-fit:contain; background:var(--brand-ivory); }
+.studio-course-photo { width:100%; aspect-ratio:1.95; height:auto; display:block; object-fit:contain; background:#fff9; margin-top:13px; border-radius:7px; }
 .studio-workspace .studio-card-fee { display:flex; justify-content:space-between; align-items:baseline; gap:5px; margin:12px 0 0; color:inherit; font:400 13px/1.45 var(--body); }
 .studio-card-fee strong { font-weight:600; }
 .studio-video-coverage { margin-top:14px; }

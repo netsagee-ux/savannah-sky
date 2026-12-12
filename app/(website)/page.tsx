@@ -6,6 +6,7 @@ import NailStudy from '@/components/nail-study';
 import Reviews from '@/components/reviews';
 import StudentStory from '@/components/student-story';
 import { courseFee, isConversion, type Course } from '@/lib/data';
+import { frontPhotos, originalPhotos } from '@/lib/shop-front';
 import { catalog } from '@/lib/server';
 import './atelier-home.css';
 
@@ -39,7 +40,7 @@ async function courseEntries(): Promise<CourseEntry[]> {
 }
 
 export default async function Home() {
-  const courses = await courseEntries();
+  const [courses, [shopPhoto]] = await Promise.all([courseEntries(), frontPhotos().catch(() => originalPhotos)]);
   return <div className="salon-home">
     <section className="cover" aria-labelledby="home-title">
       <div className="cover-layout">
@@ -94,7 +95,7 @@ export default async function Home() {
       <div><span className="folio-label">The academy shop</span><h2 id="shop-title">At your <em>nail desk.</em></h2>
         <p>Check your course kit list first, then visit the shop for student kits and nail supplies.</p>
         <Link className="folio-button" href="/shop">Visit the shop <ArrowUpRight size={17} aria-hidden="true" /></Link></div>
-      <img src="/savannah-sky-nail-equipment.jpg" width={1541} height={1020} loading="lazy" alt="Savannah Sky nail lamp, e-file and dust collector" />
+      <img src={shopPhoto.src} width={shopPhoto.width} height={shopPhoto.height} loading="lazy" alt={shopPhoto.alt} />
     </div></section>
 
     <Reviews />

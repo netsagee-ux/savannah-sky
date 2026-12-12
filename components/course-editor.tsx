@@ -7,6 +7,7 @@ import {courseInformationDefaults,extraCourseFields} from '@/lib/course-informat
 import {courseImage} from './ui';
 import './course-editor.css';
 import CourseDateEditor from './course-date-editor';
+import {maxImageMB} from './prepare-shop-photo';
 
 const panels = [
   {id:'details', label:'Details', heading:'Course details', icon:NotebookPen},
@@ -60,8 +61,8 @@ export default function CourseEditor({course,busy,status,onSave,onCancel}:Props)
 
   function selectCover(input:HTMLInputElement) {
     const chosen=input.files?.[0]||null;
-    const error=chosen&&(chosen.size>3*1024*1024||!imageTypes.includes(chosen.type))
-      ?'Choose a JPG, PNG or WebP image up to 3 MB.':'';
+    const error=chosen&&(!chosen.size||chosen.size>maxImageMB*1024*1024||(chosen.type&&!imageTypes.includes(chosen.type)))
+      ?`Choose a JPG, PNG or WebP image up to ${maxImageMB} MB.`:'';
     setFile(error?null:chosen);
     setCoverError(error);
     input.setCustomValidity(error);
@@ -178,7 +179,7 @@ export default function CourseEditor({course,busy,status,onSave,onCancel}:Props)
         {(file||coverError||course?.thumbnail_key)&&<button type="button" className="ce-clear-cover" onClick={clearCover}>
           {removed&&!file&&!coverError?<Upload size={14}/>:<X size={14}/>}
           {file||coverError?'Clear selection':removed?'Restore cover':'Remove cover'}</button>}
-        <p id="ce-cover-help" role={coverError?'alert':undefined}>{coverError||'JPG, PNG or WebP · up to 3 MB. The full photo is shown without cropping. Upload the original if the photo itself has already been cropped.'}</p>
+        <p id="ce-cover-help" role={coverError?'alert':undefined}>{coverError||`JPG, PNG or WebP up to ${maxImageMB} MB. Large photos are resized automatically without cropping.`}</p>
       </div>
     </aside>
       <div className="ce-actions">

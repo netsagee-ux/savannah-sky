@@ -45,8 +45,22 @@ export async function enrolled(courseId:string) {
  return Boolean(await db().prepare('SELECT e.id FROM enrollments e WHERE e.course_id=? AND '+enrolmentOwner)
   .bind(courseId,user.userId).first());
 }
-export async function catalog(){return (await db().prepare(`SELECT c.id,c.title,c.description,c.level,c.price,
- (SELECT value FROM settings WHERE id='cpd:'||c.id) AS cpd,
- CASE WHEN c.thumbnail_key IS NOT NULL THEN c.id END AS thumbnail_key,
- (SELECT l.id FROM course_lessons l WHERE l.course_id=c.id AND l.thumbnail_key IS NOT NULL ORDER BY l.position,l.id LIMIT 1) AS thumbnail_id
- FROM courses c WHERE c.published=1 AND NOT EXISTS(SELECT 1 FROM settings s WHERE s.id='course-format:'||c.id AND s.value='online') ORDER BY c.rowid`).all()).results;}
+// Only the explicit public thumbnail columns are eligible as covers. The
+// course_lessons view excludes lessons removed from a shared course.
+const firstPreview = `FROM course_lessons l WHERE l.course_id=c.id
+ AND NULLIF(l.thumbnail_key,'') IS NOT NULL ORDER BY l.position,l.id LIMIT 1`;
+export const lessonPreviewId = `(SELECT l.id ${firstPreview})`;
+export const courseCoverKey = `COALESCE(NULLIF(c.thumbnail_key,''),(SELECT l.thumbnail_key ${firstPreview}))`;
+
+// URLs change with each upload, without including private object paths.
+export function thumbnailVersion(key:unknown) {
+  return typeof key==='string' && key ? createHash('sha256').update(key).digest('hex').slice(0,24) : null;
+}
+
+export async function catalog(){
+  const rows=await db().prepare(`SELECT c.id,c.title,c.description,c.level,c.price,
+    (SELECT value FROM settings WHERE id='cpd:'||c.id) AS cpd,
+    ${courseCoverKey} AS thumbnail_key
+    FROM courses c WHERE c.published=1 AND NOT EXISTS(SELECT 1 FROM settings s WHERE s.id='course-format:'||c.id AND s.value='online') ORDER BY c.rowid`).all();
+  return rows.results.map(row=>({...row,thumbnail_key:thumbnailVersion(row.thumbnail_key)}));
+}

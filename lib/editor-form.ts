@@ -9,7 +9,7 @@ const maxTextBytes = 192 * 1024;
 const maxEntries = 1000;
 const encoder = new TextEncoder();
 const incomplete = 'Your changes could not be read completely. Keep this editor open and try saving again.';
-const tooLarge = `This upload is too large. Use images up to 3 MB or qualification files up to 2 MB. The latest shop editor resizes product photos up to ${maxShopPhotoMB} MB. Upload lesson videos separately.`;
+const tooLarge = `This upload is too large. The latest editor resizes photos up to ${maxShopPhotoMB} MB. Use a PDF up to 2 MB for qualifications and upload lesson videos separately.`;
 
 export class FormSubmissionError extends Error {
   constructor(message: string, readonly status = 400, readonly code = 'invalid_form') { super(message); }

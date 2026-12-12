@@ -141,7 +141,7 @@ html:has(.print-dialog[open]) { overflow: hidden; }
 .salon-home .shop-spread { display: grid; grid-template-columns: 1fr 1fr; gap: 7%; align-items: center; }
 .salon-home .shop-spread > div { padding-block: clamp(40px, 5vw, 86px); }
 .salon-home .shop-spread p { margin: 18px 0 22px; max-width: 40ch; }
-.salon-home .shop-spread img { display: block; width: 100%; height: auto; aspect-ratio: 1541 / 1020; }
+.salon-home .shop-spread img { display: block; width: 100%; height: auto; max-height: 520px; object-fit: contain; }
 .salon-home .course-questions { display: grid; grid-template-columns: .9fr 1.25fr; align-items: start; gap: 7%; }
 .salon-home .course-questions .folio-link { margin-top: 16px; }
 .salon-home .course-questions details { border-bottom: 1px solid var(--rule); }

@@ -1,5 +1,6 @@
 "use client";import {submitEditorForm} from './submit-editor-form';import EnquiryInbox from './enquiry-inbox';import {StaffSessionError,uploadLessonVideo} from "@/components/upload-lesson-video";import ReviewManager from '@/components/review-manager';import PaymentPanel from '@/components/payment-panel';import {useState,useEffect,useCallback,useRef} from 'react';
 import {stageLessonPhotos} from './lesson-photos';
+import {prepareEditorThumbnail} from './prepare-shop-photo';
 import {courseEditPath} from '@/lib/staff-navigation';
 import CourseEditor from './course-editor';
 import OwnerHandover from './owner-handover';
@@ -79,6 +80,10 @@ export default function AdminPanel({initialTab,initialCourse,startCreating,displ
         const requestId=createRequests.current.get(form)??crypto.randomUUID();
         createRequests.current.set(form,requestId);
         fields.set('creationId',requestId);
+      }
+      if(action==='course'||action==='lesson'){
+        // Validate the public cover before staging private files or a recording.
+        await prepareEditorThumbnail(fields,action==='course'?'courseThumbnail':'thumbnail');
       }
       if(action==='lesson'){
         const file=(form.elements.namedItem('video') as HTMLInputElement|null)?.files?.[0];

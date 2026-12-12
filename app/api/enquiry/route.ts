@@ -1,10 +1,11 @@
 import {createHash} from 'node:crypto';
 import { db } from '@/lib/server';
+import { sameSiteOrigin } from '@/lib/request-origin';
 
 const interests = ['Choosing a course', 'Course availability', 'Student support', 'Something else', 'Payment plans', 'Class dates'];
 
 export async function POST(request: Request) {
-  if (request.headers.get('origin') !== new URL(request.url).origin) {
+  if (!sameSiteOrigin(request)) {
     return Response.json({ error: 'Invalid origin' }, { status: 403 });
   }
   const raw = await request.json().catch(() => null);

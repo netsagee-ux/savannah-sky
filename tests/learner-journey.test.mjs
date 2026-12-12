@@ -52,6 +52,19 @@ test('student library, quizzes, lesson return links and certificate follow the v
   assert.equal((await submit('intro',1)).status,403);
   await db.prepare("INSERT INTO orders(id,user_id,email,course_id,title,amount,status,mode,created_at) VALUES('verified','learner','learner@example.test','gel','Gel studio',3500,'paid','sumup','2026-01-01')").run();
   assert.match(await home(),/href="\/learn\/intro"/);
+  const deskVersion=async()=>{
+    const view=await home();
+    assert.doesNotMatch(view,/storage-path/);
+    const image=view.match(/course-thumbnail\/gel\?v=([a-f0-9]{24})/);
+    assert.ok(image);
+    return image[1];
+  };
+  await db.prepare("UPDATE lessons SET thumbnail_key='storage-path/lesson' WHERE id='intro'").run();
+  const fallbackVersion=await deskVersion();
+  await db.prepare("UPDATE courses SET thumbnail_key='storage-path/course' WHERE id='gel'").run();
+  assert.notEqual(await deskVersion(),fallbackVersion);
+  await db.prepare("UPDATE courses SET thumbnail_key=NULL WHERE id='gel'").run();
+  assert.equal(await deskVersion(),fallbackVersion);
   assert.match(await record(),/0 of 2 lessons complete/);
   assert.equal((await submit('intro',0)).status,400);
   assert.equal((await submit('intro',1)).status,200);

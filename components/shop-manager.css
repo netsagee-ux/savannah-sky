@@ -7,6 +7,10 @@
 .admin-area .shop-admin-title h2 {margin:0}
 .shop-manager .shop-fields {display:grid;gap:1rem;padding:0;margin:0;border:0}
 .shop-fields h3,.shop-order-detail h3 {margin:0}
+.shop-manager .shop-photo-preview {display:grid;justify-items:start;gap:.5rem;min-width:0}
+.shop-manager .shop-photo-preview img {display:block;width:min(100%,20rem);height:auto;max-height:20rem;object-fit:contain;background:var(--brand-ivory);border-radius:.75rem}
+.shop-manager .shop-photo-preview [role=alert] {color:var(--brand-error)}
+.shop-manager .shop-photo-preview button {min-height:44px}
 .shop-manager .shop-variant {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem;border:1px solid var(--brand-line);border-radius:.75rem;padding:1rem}
 .shop-variant legend {font-weight:600;padding-inline:.4rem}
 .shop-manager .shop-setting-editor {margin-block:1rem;padding-block:1rem}

@@ -1,17 +1,17 @@
-import {maxShopPhotoMB, maxStoredShopPhotoBytes} from '@/lib/editor-form';
+import {maxEditorFileBytes, maxShopPhotoMB, maxStoredShopPhotoBytes} from '@/lib/editor-form';
 import {imageContentType} from '@/lib/video-security';
 
-/** Keep the original input and all draft fields intact if preparation fails. */
-export async function prepareShopPhoto(form: FormData) {
-  const file = form.get('photo');
-  if (!(file instanceof File) || file.size <= maxStoredShopPhotoBytes) return;
-  if (file.size > maxShopPhotoMB * 1024 * 1024) {
-    throw Error(`Choose a product photo up to ${maxShopPhotoMB} MB. Your edits are still here.`);
+export const maxImageMB = maxShopPhotoMB;
+
+/** Validate the original and fit the destination's storage limit without cropping. */
+export async function prepareImageFile(file: File, maxOutputBytes: number): Promise<File> {
+  if (!file.size || file.size > maxImageMB * 1024 * 1024) {
+    throw Error(`Choose a photo up to ${maxImageMB} MB. Your edits are still here.`);
   }
 
   const image = new Image();
-  const canvas = document.createElement('canvas');
   const url = URL.createObjectURL(file);
+  const canvas = document.createElement('canvas');
   try {
     const type = imageContentType(new Uint8Array(await file.slice(0, 12).arrayBuffer()));
     if (!type) throw Error();
@@ -19,8 +19,10 @@ export async function prepareShopPhoto(form: FormData) {
     image.src = url;
     await image.decode();
     const {naturalWidth: width, naturalHeight: height} = image;
+    if (!width || !height) throw Error();
+    if (file.size <= maxOutputBytes) return file;
     const context = canvas.getContext('2d');
-    if (!context || !width || !height) throw Error();
+    if (!context) throw Error();
     // WebP preserves transparency. Browsers without a WebP encoder return PNG.
     const format = type === 'image/jpeg' ? 'image/jpeg' : 'image/webp';
     const longest = Math.max(width, height);
@@ -30,10 +32,9 @@ export async function prepareShopPhoto(form: FormData) {
       context.imageSmoothingQuality = 'high';
       context.drawImage(image, 0, 0, canvas.width, canvas.height);
       const blob = await new Promise<Blob | null>(resolve => canvas.toBlob(resolve, format, 0.9));
-      if (blob && blob.size && blob.size <= maxStoredShopPhotoBytes) {
+      if (blob && blob.size && blob.size <= maxOutputBytes) {
         const extension = blob.type === 'image/jpeg' ? 'jpg' : blob.type === 'image/webp' ? 'webp' : 'png';
-        form.set('photo', blob, 'product.' + extension);
-        return;
+        return new File([blob], 'photo.' + extension, {type: blob.type});
       }
       if (edge <= 680) break;
     }
@@ -44,4 +45,18 @@ export async function prepareShopPhoto(form: FormData) {
     URL.revokeObjectURL(url);
     canvas.width = canvas.height = 0;
   }
+}
+
+/** Empty file controls preserve existing covers, even on a text-only edit. */
+export async function prepareEditorThumbnail(form: FormData, field: 'courseThumbnail' | 'thumbnail') {
+  const file = form.get(field);
+  if (!(file instanceof File) || (!file.size && !file.name)) return;
+  form.set(field, await prepareImageFile(file, maxEditorFileBytes));
+}
+
+export async function prepareShopPhoto(form: FormData) {
+  const file = form.get('photo');
+  if (!(file instanceof File) || file.size <= maxStoredShopPhotoBytes) return;
+  const photo = await prepareImageFile(file, maxStoredShopPhotoBytes);
+  form.set('photo', photo, photo.name.replace(/^photo\./, 'product.'));
 }

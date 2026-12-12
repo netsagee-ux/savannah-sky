@@ -18,7 +18,7 @@ export async function GET(req:Request){
   const q:Qualification|null=row?JSON.parse(row.value):null;
   if(!q?.proof||q.status!=='pending')return new Response(null,{status:404});
   const file=await bucket().get(q.proof);if(!file)return new Response(null,{status:404});
-  return new Response(file.body as BodyInit,{headers:{'Content-Type':q.mime||'application/octet-stream','Content-Disposition':'attachment; filename="qualification.'+(q.mime==='application/pdf'?'pdf':q.mime==='image/png'?'png':'jpg')+'"','X-Content-Type-Options':'nosniff','Cache-Control':'private,no-store'}});
+  return new Response(file.body as BodyInit,{headers:{'Content-Type':q.mime||'application/octet-stream','Content-Disposition':'attachment; filename="qualification.'+(q.mime==='application/pdf'?'pdf':q.mime==='image/png'?'png':q.mime==='image/webp'?'webp':'jpg')+'"','X-Content-Type-Options':'nosniff','Cache-Control':'private,no-store'}});
 }
 export async function POST(req:Request){
   if(!sameSiteOrigin(req))return reply({error:'Invalid origin.'},403);
@@ -42,10 +42,10 @@ export async function POST(req:Request){
     if(!course||!isConversion(course))return reply({error:'Select a published conversion course.'},400);
     const id=qualificationKey(courseId,user.userId),old=await database.prepare('SELECT value FROM settings WHERE id=?').bind(id).first<{value:string}>();
     if(old&&JSON.parse(old.value).status!=='resubmit')return reply({error:'Your qualification has already been submitted.'},409);
-    const file=f.get('proof');if(!(file instanceof File)||!file.size||file.size>2*1024*1024)return reply({error:'Choose a JPG, PNG or PDF up to 2 MB.'},400);
+    const file=f.get('proof');if(!(file instanceof File)||!file.size||file.size>2*1024*1024)return reply({error:'Choose a smaller photo or a PDF up to 2 MB.'},400);
     const bytes=await file.arrayBuffer(),data=new Uint8Array(bytes);
     const mime=Buffer.from(data.subarray(0,5)).toString()==='%PDF-'?'application/pdf':imageContentType(data);
-    if(!mime||!['image/jpeg','image/png','application/pdf'].includes(mime))return reply({error:'Use a JPG, PNG or PDF.'},400);
+    if(!mime||!['image/jpeg','image/png','image/webp','application/pdf'].includes(mime))return reply({error:'Use a JPG, PNG, WebP or PDF.'},400);
     const proof='classroom-assets/qualifications/'+crypto.randomUUID();await bucket().put(proof,bytes,{httpMetadata:{contentType:mime}});
     const value=JSON.stringify({course:course.title,email:user.email,status:'pending',proof,mime});
     try{const saved=old?await database.prepare('UPDATE settings SET value=? WHERE id=? AND value=?').bind(value,id,old.value).run():

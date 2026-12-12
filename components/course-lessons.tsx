@@ -1,6 +1,7 @@
 "use client";
 import {courseEditPath} from '@/lib/staff-navigation';
 import LessonPhotos from './lesson-photos';
+import {maxImageMB} from './prepare-shop-photo';
 import QuizEditor from './quiz-editor';
 import {readQuiz} from '@/lib/lesson-quiz';
 import {useState, type FormEvent} from 'react';
@@ -97,7 +98,7 @@ export default function CourseLessons({courses,reusableLessons,lessons,selected,
         </div>
         <label>Private training video (MP4 or WebM, up to {directUpload?'1 GB':'256 MB'})<input name="video" type="file" accept="video/mp4,video/webm"/>
         </label>
-        <label>Public preview thumbnail (JPG, PNG or WebP, up to 3 MB)<input name="thumbnail" type="file" accept="image/jpeg,image/png,image/webp"/>
+        <label>Public preview thumbnail (JPG, PNG or WebP, up to {maxImageMB} MB)<input name="thumbnail" type="file" accept="image/jpeg,image/png,image/webp"/>
         </label>{lesson?.thumbnail_key&&<div className="admin-thumbnail">
         <img src={'/api/thumbnail/'+lesson.id} alt="Current lesson thumbnail" width={320} height={180}/>
         <label>Existing thumbnail<select name="removeThumbnail">

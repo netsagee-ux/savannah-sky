@@ -4,10 +4,11 @@ import {compile} from './compile-fixture.mjs';
 
 const editor = await compile('lib/editor-form.ts', {});
 const {encodeEditorForm, readEditorForm, maxEditorBodyBytes, maxShopPhotoMB, maxStoredShopPhotoBytes} = await import(editor);
-const {prepareShopPhoto} = await import(await compile('components/prepare-shop-photo.ts', {
+const imageHelper = await compile('components/prepare-shop-photo.ts', {
   '@/lib/editor-form': editor,
   '@/lib/video-security': await compile('lib/video-security.ts', {}),
-}));
+});
+const {prepareShopPhoto, prepareEditorThumbnail} = await import(imageHelper);
 
 function draft(header, size) {
   const form = new FormData();
@@ -99,4 +100,91 @@ test('invalid headers and encoder failure preserve the input and release resourc
     if (header !== jpg) assert.equal(draws.length, 0);
   }
   assert.equal(revoke.mock.callCount(), 2);
+});
+
+const {stageLessonPhotos} = await import(await compile('components/lesson-photos.tsx', {
+  '@/lib/lesson-photos': await compile('lib/lesson-photos.ts', {}),
+  './prepare-shop-photo': imageHelper,
+  './upload-lesson-video': await compile('components/upload-lesson-video.ts', {
+    '@/lib/lesson-upload': await compile('lib/lesson-upload.ts', {}),
+  }),
+  react: import.meta.resolve('react'),
+}));
+
+test('course covers and public lesson previews accept large originals while preserving smaller files and other fields', async t => {
+  const {draws} = browser(t, (done, type) => done(new Blob([jpg, new Uint8Array(2200000)], {type})));
+  for (const name of ['courseThumbnail', 'thumbnail']) {
+    const form = new FormData();
+    form.set('title', 'Keep these edits');
+    const small = new File([jpg], 'original.jpg');
+    form.set(name, small);
+    await prepareEditorThumbnail(form, name);
+    assert.equal(form.get(name), small);
+    const invalid = new File(['broken'], 'broken.jpg');
+    form.set(name, invalid);
+    await assert.rejects(prepareEditorThumbnail(form, name), /edits are still here/);
+    assert.equal(form.get(name), invalid);
+    form.set(name, draft(jpg, 5 * 1024 * 1024).get('photo'));
+    await prepareEditorThumbnail(form, name);
+    const body = await encodeEditorForm(form);
+    const read = await readEditorForm(new Request('https://academy.test/api/admin', {
+      method: 'POST', headers: {'content-type': 'application/json'}, body,
+    }));
+    assert.equal(read.get(name).size, 2200003);
+    assert.equal(read.get('title'), 'Keep these edits');
+  }
+  assert.equal(draws.length, 2);
+});
+
+function lesson() {
+  const form = new FormData();
+  form.set('creationId', 'lesson-one');
+  form.set('courseId', 'class-one');
+  form.append('newPhotoCaption', 'First');
+  form.append('newPhotoCaption', 'Second');
+  return form;
+}
+
+test('private photos count kept files and moved thumbnails, and validate all originals before staging', async t => {
+  browser(t, (done, type) => done(new Blob([jpg], {type})));
+  const send = t.mock.method(globalThis, 'fetch', async url => Response.json({id: new URLSearchParams(url.split('?')[1]).get('image')}));
+  const form = lesson();
+  const photo = new File([jpg], 'ok.jpg');
+  await assert.rejects(stageLessonPhotos(form, [photo, new File(['bad'], 'bad.jpg')], () => {}), /edits are still here/);
+  for (let i = 0; i < 29; i++) form.set('caption/' + i, 'Already here');
+  form.set('removeThumbnail', 'private');
+  await assert.rejects(stageLessonPhotos(form, [photo], () => {}), /30 private photos/);
+  assert.equal(send.mock.callCount(), 0);
+  form.append('removePhoto', '28');
+  await stageLessonPhotos(form, [photo], () => {});
+  assert.equal(send.mock.callCount(), 1);
+  assert.equal(JSON.parse(form.get('addPhotos'))[0].caption, 'First');
+});
+
+test('lesson retries reuse confirmed uploads and keep stable IDs, original order and updated captions', async t => {
+  const {draws} = browser(t, (done, type) => done(new Blob([jpg], {type})));
+  const files = [draft(jpg, 5 * 1024 * 1024).get('photo'), new File([jpg], 'small.jpg')];
+  const ids = [];
+  t.mock.method(globalThis, 'fetch', async (url, {body}) => {
+    assert.equal(body.size, jpg.length);
+    const id = new URLSearchParams(url.split('?')[1]).get('image');
+    ids.push(id);
+    return Response.json({id: ids.length === 2 ? 'wrong-id' : id});
+  });
+  const form = lesson();
+  for (const file of files) form.append('privatePhotos', file);
+  await assert.rejects(stageLessonPhotos(form, files, () => {}), /upload paused/);
+  assert.deepEqual(form.getAll('privatePhotos'), files);
+  assert.deepEqual(form.getAll('newPhotoCaption'), ['First', 'Second']);
+  form.set('newPhotoCaption', 'New first');
+  form.append('newPhotoCaption', 'New second');
+  await stageLessonPhotos(form, files, () => {});
+  assert.equal(draws.length, 1);
+  assert.equal(ids.length, 3);
+  assert.equal(ids[1], ids[2]);
+  assert.deepEqual(JSON.parse(form.get('addPhotos')), [
+    {id: ids[0], caption: 'New first'}, {id: ids[1], caption: 'New second'},
+  ]);
+  assert.equal(form.has('privatePhotos'), false);
+  assert.equal(form.has('newPhotoCaption'), false);
 });

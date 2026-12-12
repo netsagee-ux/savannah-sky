@@ -237,7 +237,9 @@ test('a course enquiry is saved for staff and invalid requests leave the inbox u
     const server = moduleUrl(`export const db = () => ({prepare: sql => ({bind: (...args) => ({
       run: () => globalThis.enquiryTestDatabase.prepare(sql).run(...args)
     })})});`);
-  const { POST } = await import(await compile('app/api/enquiry/route.ts', {'@/lib/server': server}));
+    const { POST } = await import(await compile('app/api/enquiry/route.ts', {
+      '@/lib/server': server, '@/lib/request-origin': await compile('lib/request-origin.ts', {}),
+    }));
     const enquiry = {name: 'Student', email: 'student@example.test', interest: 'Course availability',
       message: 'When can I enrol in Gel Polish Foundations?'};
     const send = (body, origin = 'https://academy.example') => POST(new Request('https://academy.example/api/enquiry', {
@@ -256,6 +258,13 @@ test('a course enquiry is saved for staff and invalid requests leave the inbox u
     assert.ok(replies.every(response=>response.ok));
     assert.equal(db.prepare('SELECT count(*) AS n FROM enquiries').get().n,2);
     assert.equal((await send({...enquiry,requestId:'invalid'})).status,400);
+    const forwarded = origin => POST(new Request('http://internal.example/api/enquiry', {
+      method:'POST', headers:{host:'academy.example', origin, 'Content-Type':'application/json'},
+      body:JSON.stringify({...enquiry,interest:'Class dates'}),
+    }));
+    assert.equal((await forwarded('https://another.example')).status,403);
+    assert.equal((await forwarded('https://academy.example')).status,200);
+    assert.equal(db.prepare('SELECT count(*) AS n FROM enquiries').get().n,3);
   } finally {
     delete globalThis.enquiryTestDatabase;
     db.close();
