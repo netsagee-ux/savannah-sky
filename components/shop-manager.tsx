@@ -1,5 +1,6 @@
 'use client';
 import {submitEditorForm} from './submit-editor-form';
+import {prepareShopPhoto} from './prepare-shop-photo';
 import {useCallback,useEffect,useRef,useState} from 'react';
 import {gbp,sampleVisibility,type Product} from '@/lib/shop-types';
 import ShopProductEditor,{type SaveShop} from './shop-product-editor';
@@ -33,6 +34,7 @@ export default function ShopManager({onChange}:{onChange:()=>Promise<void>}) {
     locked.current=true;setBusy(true);setMessage('');setError('');
     form.set('action',action);
     try {
+      if(action==='product') await prepareShopPhoto(form);
       const {response,result:data}=await submitEditorForm('/api/shop/admin',form);
       if(!response.ok) throw Error(data.error||'Could not save the changes.');
       setMessage(data.message|| (action==='dispatch'?'Fulfilment updated.':'Changes saved.'));
