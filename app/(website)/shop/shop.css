@@ -19,13 +19,57 @@
   margin: 16px 0;
 }
 .shop-intro p { font-size: 1.08rem; max-width: 34ch; margin: 0 0 18px; }
-.shop-intro img {
-  width: 100%;
-  height: clamp(190px, 26vw, 360px);
-  object-fit: cover;
-  object-position: center 69%;
-  border-radius: 10px 52px 10px 10px;
+/* Match the three portrait widths to their original proportions. */
+.shop-gallery {
+  display: grid;
+  grid-template-columns: minmax(0, .786fr) minmax(0, .757fr) minmax(0, 1.094fr);
+  gap: clamp(6px, .8vw, 12px);
 }
+.shop-gallery button {
+  display: grid;
+  place-items: center;
+  border: 0;
+  padding: 0;
+  color: var(--brand-wine);
+  background: var(--brand-ivory);
+  cursor: pointer;
+}
+.shop-gallery > button {
+  position: relative;
+  border-radius: 9px;
+  overflow: hidden;
+  cursor: zoom-in;
+}
+.shop-gallery > button:first-child { grid-column: 1 / -1; border-top-right-radius: clamp(28px, 4vw, 52px); }
+.shop-gallery > button img { display: block; width: 100%; height: auto; }
+.shop-expand, .shop-viewer-close {
+  position: absolute;
+  bottom: 12px;
+  right: 12px;
+  display: grid;
+  place-items: center;
+  background: var(--brand-ivory);
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+}
+.shop-viewer {
+  margin: auto;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--brand-ivory);
+  max-width: 94vw;
+  max-height: 95dvh;
+}
+.shop-viewer::backdrop { background: rgba(30, 16, 22, .92); }
+body:has(.shop-viewer[open]) { overflow: hidden; }
+.shop-viewer img { display: block; width: auto; max-width: 94vw; height: auto; max-height: calc(95dvh - 74px); margin: auto; object-fit: contain; border-radius: 10px; }
+.shop-viewer-controls { display: flex; align-items: center; justify-content: center; gap: 24px; padding: 12px 4px; font-variant-numeric: tabular-nums; }
+.shop-viewer button { width: 44px; height: 44px; border-radius: 50%; }
+.shop-viewer-close { top: 12px; bottom: auto; }
+.shop-viewer button:hover { background: var(--brand-blush); }
+.academy .shop-viewer button:focus-visible { outline-color: var(--brand-ivory); }
 .shop-layout { grid-template-columns: minmax(0, 1.6fr) minmax(290px, .85fr); }
 .shop-catalogue {scroll-margin-top: 6rem;}
 .shop-catalogue > .shop-intro-links {margin-bottom: 1.25rem;}
@@ -102,6 +146,5 @@
 .shop-layout button:disabled { opacity: .55; cursor: default; }
 @media (max-width: 760px) {
   .shop-intro, .shop-layout { grid-template-columns: minmax(0, 1fr); }
-  .shop-intro img { height: clamp(150px, 43vw, 250px); }
   .shop-products { grid-template-columns: minmax(0, 1fr); }
 }
