@@ -27,3 +27,9 @@ const conversionCourses=new Set(['f34bb22b-697f-4be7-806a-ea8a6fc69f56','7fed4d8
 export function isConversion(course:{id:string;title:string;level?:string}){
   return conversionCourses.has(course.id)||course.level==='Conversion'||/\bconversion\b/i.test(course.title);
 }
+
+// Only shorten a duration when the remaining phrasing describes the training.
+export function durationLabel(value?:string|null) {
+  const text = value?.trim() || '';
+  return text.match(/^\d+(?:\.\d+)?\s+(?:hours?|days?|weeks?)(?= of |$)/i)?.[0] || '';
+}

@@ -58,7 +58,7 @@ export function thumbnailVersion(key:unknown) {
 }
 
 export async function catalog(){
-  const rows=await db().prepare(`SELECT c.id,c.title,c.description,c.level,c.price,
+  const rows=await db().prepare(`SELECT c.id,c.title,c.description,c.level,c.price,c.duration,
     (SELECT value FROM settings WHERE id='cpd:'||c.id) AS cpd,
     ${courseCoverKey} AS thumbnail_key
     FROM courses c WHERE c.published=1 AND NOT EXISTS(SELECT 1 FROM settings s WHERE s.id='course-format:'||c.id AND s.value='online') ORDER BY c.rowid`).all();

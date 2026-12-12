@@ -1,5 +1,6 @@
 import {directPayPalStatus} from '@/lib/paypal';
 import Link from 'next/link';
+import {ArrowDown, ArrowUpRight} from 'lucide-react';
 import {notFound} from 'next/navigation';
 import {isOwnerEmail} from '@/lib/server';
 import AcademyShop from '@/components/academy-shop';
@@ -17,18 +18,28 @@ export default async function Shop({searchParams}:{searchParams:Promise<{preview
   if(preview&&(!user||!await isOwnerEmail(user.email)))notFound();
   // The design preview can show the gallery without production customer data.
   if(!preview && !process.env.TURSO_DATABASE_URL && process.env.VERCEL_ENV!=='production'){
-    return <section className="studio-wrap academy-shop"><header className="shop-intro">
-      <div><span className="studio-kicker">Savannah Sky Training Academy</span><h1>Academy shop</h1>
-        <p>Visit the live shop for current products and availability.</p>
-        <a className="underlink" href="https://www.savannahsky.co.uk/shop">Visit the live shop</a>
-      </div><ShopGallery photos={originalPhotos}/>
-    </header></section>;
+    return <section className="academy-shop"><ShopGallery photos={originalPhotos}>
+      <span className="academy-eyeline">Savannah Sky</span>
+      <h1>Academy <em>shop</em></h1>
+      <p>Visit the live shop for current products and availability.</p>
+      <a className="button" href="https://www.savannahsky.co.uk/shop">Visit the live shop <ArrowUpRight size={17} aria-hidden="true"/></a>
+    </ShopGallery></section>;
   }
   const [items,methods,merchant,paypal,photos]=await Promise.all([products(preview,!preview),deliveryMethods(preview),merchantStatus().catch(()=>null),directPayPalStatus().catch(()=>null),frontPhotos().catch(()=>originalPhotos)]);
-  return <section className="studio-wrap academy-shop"><header className="shop-intro"><div><span className="studio-kicker">Savannah Sky Training Academy</span><h1>{preview?'Shop preview':'Academy shop'}</h1>
-    <p>{preview?'For staff. Try products, stock levels and basket totals here. Hidden products, inactive discounts and delivery options are included.':items.length?'Student kits and essentials for your nail practice.':'Student kits and nail supplies are coming to the academy shop.'}</p>
-    {preview?<a className="underlink" href="/admin?tab=Shop">Back to shop management</a>:items.length?<div className="shop-intro-links"><a className="button" href="#products">Browse products</a><Link className="underlink" href="/shop/orders">My shop orders</Link></div>:<Link className="underlink" href="/courses">Explore the courses</Link>}</div>
-    <ShopGallery photos={photos} /></header>
-    {!items.length && user && <a className="underlink" href="/shop/orders">My shop orders</a>}
-    <AcademyShop key={preview?'preview':'shop'} preview={preview} items={items} methods={methods} ready={Boolean(merchant?.code)} paypal={Boolean(paypal)} signedIn={Boolean(user)}/></section>;
+  return <section className="academy-shop">
+    <ShopGallery photos={photos}>
+      <span className="academy-eyeline">Savannah Sky</span>
+      <h1>{preview?'Shop preview':<>Academy <em>shop</em></>}</h1>
+      <p>{preview?'For staff. Try products, stock levels and basket totals here. Hidden products, inactive discounts and delivery options are included.':items.length?'Explore student kits and nail supplies for your training.':'Preview the tools for your nail desk. Student kits and nail supplies are coming soon.'}</p>
+      <div className="shop-intro-links">
+        {preview?<a className="underlink" href="/admin?tab=Shop">Back to shop management</a>:<>
+          <a className="button" href={items.length?'#products':'#equipment'}>{items.length?'Browse products':'View the collection'} <ArrowDown size={17} aria-hidden="true"/></a>
+          {items.length||user?<Link className="underlink" href="/shop/orders">My shop orders</Link>:<Link className="shop-route" href="/courses">Explore courses <ArrowUpRight size={16} aria-hidden="true"/></Link>}
+        </>}
+      </div>
+    </ShopGallery>
+    <div className="studio-wrap shop-purchase">
+      <AcademyShop key={preview?'preview':'shop'} preview={preview} items={items} methods={methods} ready={Boolean(merchant?.code)} paypal={Boolean(paypal)} signedIn={Boolean(user)}/>
+    </div>
+  </section>;
 }

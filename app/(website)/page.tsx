@@ -1,11 +1,11 @@
 import Link from 'next/link';
 import { ArrowDownRight, ArrowRight, ArrowUpRight, BookOpen, CreditCard, Play, Plus } from 'lucide-react';
-import CourseEdit, { type CourseEntry } from '@/components/home-course-edit';
+import CourseEdit from '@/components/home-course-edit';
 import HomeSalonPhotos from '@/components/home-salon-photos';
 import NailStudy from '@/components/nail-study';
 import Reviews from '@/components/reviews';
 import StudentStory from '@/components/student-story';
-import { courseFee, isConversion, type Course } from '@/lib/data';
+import { courseSummary, type Course } from '@/lib/data';
 import { frontPhotos, originalPhotos } from '@/lib/shop-front';
 import { catalog } from '@/lib/server';
 import './atelier-home.css';
@@ -25,15 +25,10 @@ const enrolment = [
   { icon: Play, title: 'Get ready for class', text: 'Your preferred date stays with your booking. Carla will confirm your place and share your joining instructions.' },
 ];
 
-async function courseEntries(): Promise<CourseEntry[]> {
+async function courseEntries(): Promise<Course[]> {
   try {
     const rows = await catalog() as Course[];
-    return rows.map(course => ({
-      id: course.id, title: course.title,
-      level: isConversion(course) ? 'Conversion' : course.level || 'Classroom course',
-      fee: course.price != null ? courseFee(course.price) : null,
-      image:course.thumbnail_key?'/api/course-thumbnail/'+course.id+'?v='+encodeURIComponent(course.thumbnail_key):course.thumbnail_id?'/api/thumbnail/'+course.thumbnail_id:undefined,
-    }));
+    return rows.map(course => ({...course,description:courseSummary(course.description)}));
   } catch {
     return [];
   }
@@ -62,10 +57,11 @@ export default async function Home() {
 
     <section className="folio-wrap folio-section" id="collection" aria-labelledby="course-edit-title">
       <div className="folio-heading">
-        <div><span className="folio-label">The curriculum</span><h2 id="course-edit-title">Find your <em>course.</em></h2></div>
-        <Link className="folio-link" href="/courses">All courses <ArrowUpRight size={16} aria-hidden="true" /></Link>
+        <div><span className="folio-label">In-person training</span><h2 id="course-edit-title">Find your <em>course.</em></h2></div>
+        <Link className="folio-link" href="/courses">View all courses <ArrowUpRight size={16} aria-hidden="true" /></Link>
       </div>
       <CourseEdit courses={courses} />
+      <Link className="folio-button all-class-link" href="/courses">View all courses <ArrowRight size={17} aria-hidden="true" /></Link>
     </section>
 
     <NailStudy />

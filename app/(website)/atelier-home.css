@@ -70,28 +70,13 @@
 .salon-home .home-index a:focus-visible { outline-offset: -5px; }
 
 .salon-home .folio-heading { display: flex; align-items: flex-end; justify-content: space-between; gap: 18px; margin-bottom: clamp(24px, 2.6vw, 44px); }
-.salon-home .edit-tools { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px 16px; margin: -5px 0 22px; }
-.salon-home .edit-filters { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
-.salon-home .edit-filters button { background: transparent; color: var(--soft-ink); border: 1px solid var(--rule); border-radius: 99px; min-height: 43px; padding: 8px 16px; font: 550 .91rem/1.2 var(--sans); cursor: pointer; }
-.salon-home .edit-filters button[aria-pressed=true] { color: #fff8f2; border-color: var(--berry); background: var(--berry); }
-.salon-home .edit-filters button:hover:not([aria-pressed=true]) { background: #f4e5df; }
-.salon-home .edit-tools p { font-size: .93rem; }
-.salon-home .edit-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(16px, 2.2vw, 36px); }
-.salon-home .edit-card { display: grid; grid-template-columns: 1fr auto; align-content: start; color: inherit; border-bottom: 1px solid var(--rule); padding-bottom: 18px; }
-.salon-home .card-photo { grid-column: 1/-1; aspect-ratio: 1.5; background: var(--shell); overflow: hidden; }
-.salon-home .card-photo img, .salon-home .print-image img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 55%; transition: transform .45s ease; }
+.salon-home .print-image img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 55%; transition: transform .45s ease; }
 .salon-home [data-look="nail-sculpted"] img { object-position: 50% 50%; }
 .salon-home [data-look="nail-floral"] img { object-position: 50% 54%; }
 .salon-home [data-look="nail-red"] img { object-position: 50% 47%; }
 .salon-home [data-look="nail-botanical"] img { object-position: 50% 46%; }
 .salon-home [data-look="salon-mint-tips"] img { object-position: 50% 48%; }
-.salon-home .edit-card:hover img, .salon-home .work-print:hover img { transform: scale(1.035); }
-.salon-home .card-info { min-width: 0; }
-.salon-home .card-meta { display: flex; gap: 12px; flex-wrap: wrap; color: var(--soft-ink); font: 550 .84rem/1.5 var(--sans); margin: 18px 0 7px; }
-.salon-home .card-meta span + span { border-left: 1px solid var(--rule); padding-left: 12px; }
-.salon-home .edit-card h3 { font-size: clamp(1.7rem, 2.3vw, 2.6rem); line-height: 1.06; overflow-wrap: anywhere; }
-.salon-home .card-arrow { align-self: end; margin-left: 10px; color: var(--berry); }
-.salon-home .edit-card:hover h3 { color: var(--berry); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; }
+.salon-home .work-print:hover img { transform: scale(1.035); }
 .salon-home .course-note a { color: var(--berry); text-decoration: underline; }
 
 /* The portfolio uses the original salon photographs as a four-print contact sheet. */
@@ -137,11 +122,13 @@ html:has(.print-dialog[open]) { overflow: hidden; }
 .salon-home .lesson-path svg { color: var(--berry); margin-bottom: 14px; }
 .salon-home .lesson-path h3 { font-size: clamp(1.75rem, 2.5vw, 2.7rem); }
 .salon-home .lesson-path p { max-width: 38ch; margin-top: 8px; }
-.salon-home .home-shop { background: #eee4d8; }
-.salon-home .shop-spread { display: grid; grid-template-columns: 1fr 1fr; gap: 7%; align-items: center; }
-.salon-home .shop-spread > div { padding-block: clamp(40px, 5vw, 86px); }
-.salon-home .shop-spread p { margin: 18px 0 22px; max-width: 40ch; }
-.salon-home .shop-spread img { display: block; width: 100%; height: auto; max-height: 520px; object-fit: contain; }
+.salon-home .home-shop { background:linear-gradient(115deg,#f9e6e0 2%,#fff1e9 46%,#f2d7cf); position:relative; isolation:isolate; overflow:hidden; }
+.salon-home .home-shop::before { content:""; position:absolute; inset:auto auto -12% -6%; width:min(28%,385px); height:38%; background:url(/academy-blossom.svg) no-repeat left bottom/contain; opacity:.27; z-index:-1; }
+.salon-home .shop-spread { display:grid; grid-template-columns:minmax(0,.91fr) minmax(0,1.09fr); gap:7%; align-items:center; padding-block:clamp(46px,5vw,82px); }
+.salon-home .shop-spread .folio-label { display:flex; align-items:center; gap:13px; }
+.salon-home .shop-spread .folio-label::before { content:""; width:32px; height:1px; background:#b0826c; }
+.salon-home .shop-spread p { margin:18px 0 24px; max-width:40ch; text-wrap:pretty; }
+.salon-home .shop-spread img { display:block; width:100%; height:auto; max-height:520px; object-fit:contain; border:6px solid #fffaf4; border-radius:20px; box-shadow:0 21px 54px -22px #50212f50; }
 .salon-home .course-questions { display: grid; grid-template-columns: .9fr 1.25fr; align-items: start; gap: 7%; }
 .salon-home .course-questions .folio-link { margin-top: 16px; }
 .salon-home .course-questions details { border-bottom: 1px solid var(--rule); }
@@ -187,7 +174,7 @@ html:has(.print-dialog[open]) { overflow: hidden; }
   .salon-home .cover-photo figcaption { display: flex; align-items: center; min-height: 46px; margin: 0; padding: 0 115px 0 2px; text-align: left; }
   .salon-home .cover-next { position: absolute; bottom: 1px; right: 2px; display: inline-flex; align-items: center; gap: 8px; min-height: 44px; background: transparent; color: var(--berry); border: 0; padding: 5px 3px 5px 12px; font: 550 .86rem/1.2 var(--sans); cursor: pointer; }
   .salon-home .cover-current { display: block; }
-  .salon-home .edit-cards, .salon-home .work-prints { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .salon-home .work-prints { grid-template-columns: repeat(2,minmax(0,1fr)); }
   .salon-home .print-image { aspect-ratio: 1.24; }
 }
 @media (max-width: 720px) {
@@ -199,8 +186,8 @@ html:has(.print-dialog[open]) { overflow: hidden; }
   .salon-home .founder-copy p { max-width: 56ch; }
   .salon-home .review-spread { grid-template-columns: 1fr; }
   .salon-home .review-cover img { aspect-ratio: 1.5; max-height: 330px; }
-  .salon-home .shop-spread { grid-template-columns: 1fr; gap: 0; padding-bottom: 24px; }
-  .salon-home .shop-spread > div { padding: 44px 0 26px; }
+  .salon-home .shop-spread { grid-template-columns:minmax(0,1fr); gap:24px; padding-block:45px; }
+  .salon-home .home-shop::before { top:-7%; transform:scaleY(-1); left:auto; right:-11%; }
   .salon-home .course-questions { grid-template-columns: 1fr; gap: 21px; }
   .salon-home .course-questions .folio-link { margin-top: 7px; }
   .salon-home .student-door > div { align-items: flex-start; flex-direction: column; }
@@ -216,9 +203,6 @@ html:has(.print-dialog[open]) { overflow: hidden; }
   .salon-home .folio-heading { gap: 8px; }
   .salon-home .folio-heading .folio-link { white-space: nowrap; gap: 5px; font-size: .87rem; }
   .salon-home h2 { font-size: clamp(2.85rem, 10.3vw, 4rem); }
-  .salon-home .card-meta { margin: 12px 0 5px; }
-  .salon-home .edit-card h3 { font-size: clamp(1.65rem, 5.8vw, 2rem); }
-  .salon-home .edit-filters button { padding-inline: 13px; }
   .salon-home .lesson-path { grid-template-columns: 1fr; gap: 16px; }
   .salon-home .lesson-path li { display: grid; grid-template-columns: 27px 1fr; gap: 4px 12px; }
   .salon-home .lesson-path svg { margin: 3px 0 0; grid-row: 1/3; }
@@ -226,8 +210,6 @@ html:has(.print-dialog[open]) { overflow: hidden; }
 
 }
 @media (max-width: 560px) {
-  .salon-home .edit-cards { grid-template-columns: 1fr; gap: 22px; }
-  .salon-home .card-photo { aspect-ratio: 1.56; }
 }
 @media (max-width: 479px) {
   .salon-home .work-prints { display: grid; grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: 86%; gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; padding: 5px 4px 14px; scrollbar-color: #c99e9f #5b3944; scrollbar-width: thin; }

@@ -7,7 +7,7 @@ import CheckoutButton from '@/components/checkout-button';
 import {courseImage} from '@/components/ui';
 import QualificationForm from '@/components/qualification-form';
 import {qualification} from '@/lib/qualifications';
-import {isConversion,accredited,type Course} from '@/lib/data';
+import {isConversion,accredited,courseFee,durationLabel,type Course} from '@/lib/data';
 import {courseInformationColumns,courseInformationDefaults} from '@/lib/course-information';
 import {merchantStatus} from '@/lib/sumup';
 import {hasCoursePrice} from '@/lib/payments';
@@ -64,7 +64,9 @@ export default async function Detail({params,searchParams}:{params:Promise<{id:s
   const list=(items:string[])=><ul>{items.map((item,index)=><li key={index}>{item}</li>)}</ul>;
   const paragraphs=(value?:string|null)=>value?.trim()?<p>{value.trim()}</p>:null;
   const courseContent=outcomes.length?list(outcomes):lessons.length?list(lessons.map(lesson=>lesson.title)):null;
-  const overview=<>{paragraphs(course.description)}{course.duration&&<p><strong>Duration</strong><br/>{course.duration}</p>}</>;
+  const duration=durationLabel(course.duration);
+  const overview=<>{paragraphs(course.description)}{course.duration && course.duration.trim()!==duration &&
+    <p><strong>Duration</strong><br/>{course.duration}</p>}</>;
   const support=accredited(course)||course.access_policy?<>{accredited(course)&&<p>This course is CPD accredited.</p>}{paragraphs(course.access_policy)}</>:null;
   const sections=[
     {label:'Course Overview',body:overview},
@@ -78,29 +80,33 @@ export default async function Detail({params,searchParams}:{params:Promise<{id:s
   ];
 
   const detail=<section className="studio-wrap practice-detail">
-    <Link className="studio-text-link" href="/courses"><ArrowLeft size={16}/>All courses</Link>
-    <header className="practice-heading"><span className="studio-kicker">{conversion?'Conversion · Qualified nail technicians only':course.level==='Beginner'?'Beginner friendly · No previous experience needed':course.level}{accredited(course)?' · CPD accredited':''}</span>
-      <h1>{course.title}</h1><p><strong>{classroom?'In-person classroom training':'Online course · coming soon'}</strong></p>
+    <nav className="practice-nav" aria-label="Course navigation">
+      <Link className="studio-text-link" href="/courses"><ArrowLeft size={16} aria-hidden="true"/>All courses</Link>
+      <a className="practice-jump" href="#enrol">{access?'Your course':classroom?'Dates & booking':'Student access'}<ArrowLeft size={15} aria-hidden="true"/></a>
+    </nav>
+    <header className="practice-heading">
+      <span className="studio-kicker">{classroom?'In-person classroom training':'Online course · coming soon'}</span>
+      <h1>{course.title}</h1>
+      <p className="practice-meta">
+        <span>{conversion?'Conversion · Qualified nail technicians only':course.level==='Beginner'?'Beginner friendly · No previous experience needed':course.level}</span>
+        {accredited(course)&&<span className="practice-accreditation">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <circle cx="12" cy="9" r="7"/><path d="m9 9 2 2 4-4M7 14l-1 8 6-3 6 3-1-8"/>
+          </svg>
+          CPD accredited
+        </span>}
+      </p>
     </header>
     <div className="practice-grid">
-      <section className="practice-lessons" id="materials" aria-label="Course information">
-        <img className="class-cover" src={courseImage(course)} width={960} height={560} alt="" />
-        <div className="course-information">
-          {sections.filter(section=>section.body).map(({label,body})=><details key={label}>
-            <summary>{label}<Plus size={19} aria-hidden="true"/></summary>
-            <div className="course-information-body">{body}</div>
-          </details>)}
-        </div>
-        {lessons.length>0&&<><div className="practice-list-head"><h2>{classroom?'Supporting materials':'Course outline'}</h2></div>
-        <ol className="practice-list">{lessons.map((lesson,i)=><li key={lesson.id}><span className="practice-index">{String(i+1).padStart(2,'0')}</span><div>
-          {access?<a href={'/learn/'+encodeURIComponent(lesson.id)}>{lesson.title}</a>:<strong>{lesson.title}</strong>}
-          <small>{lesson.has_video?'Practice video':lesson.has_quiz?'Knowledge check':'Reading'}</small>
-        </div>{access?<Play size={17}/>:<LockKeyhole size={16} aria-label="Locked"/>}</li>)}</ol></>}
-      </section>
+      <img className="class-cover" src={courseImage(course)} width={960} height={960} fetchPriority="high" alt="" />
       <aside id="enrol" className="practice-enrol" aria-label="Student enrolment">
-        <span className="studio-kicker">{classroom?'Classroom booking':'Student access'}</span>
-        <h2>{access?'Your course':!classroom?'Coming soon':priced?'£'+(course.price!/100).toFixed(2):'Ask about this class'}</h2>
-        {classroom&&!access&&<p>Check the dates below before booking. Your joining instructions are available in My bookings after payment.</p>}
+        <div className="practice-booking-head">
+          <div>
+            <span className="studio-kicker">{access||!classroom?'Student access':priced?'Course fee':'Classroom booking'}</span>
+            <h2>{access?'Your course':!classroom?'Coming soon':priced?courseFee(course.price!):'Ask about this class'}</h2>
+          </div>
+          {duration&&<div className="practice-duration"><span className="studio-kicker">Duration</span><strong>{duration}</strong></div>}
+        </div>
         {conversion&&!access&&<p>A nail qualification is required. The academy reviews your certificate before you can pay.</p>}
         {classroom&&!access&&<CheckoutButton courseId={id} courseTitle={course.title} canSignIn={Boolean(viewer)} schedule={publicSchedule} scheduled={schedule.dates.length>0} signedIn={Boolean(user)} initialDate={initialDate}
           bookable={paymentsOpen} qualificationRequired={conversion&&proof?.status!=='approved'} paypal={Boolean(paypal)} card={Boolean(merchant?.code)}/>}
@@ -111,8 +117,24 @@ export default async function Detail({params,searchParams}:{params:Promise<{id:s
             {user?(proof?.status==='pending'?<p role="status">Your qualification is awaiting review.</p>:<>{proof?.status==='resubmit'&&<p>Please submit a clearer copy of your qualification.</p>}<QualificationForm courseId={id}/></>):null}
           </>:paymentsOpen?null:
           <p>Online booking is currently unavailable. Contact Carla to arrange your place.</p>}
-          {classroom&&!access&&<p><a className="underlink" href="/payment-policy">Payment options, cancellations and refunds</a></p>}
+        {classroom&&!access&&<div className="practice-policy">
+          <p>Find your joining instructions in My bookings after payment.</p>
+          <a className="underlink" href="/payment-policy">Payment options, cancellations and refunds</a>
+        </div>}
       </aside>
+      <section className="practice-lessons" id="materials" aria-label="Course information">
+        <div className="course-information">
+          {sections.filter(section=>section.body).map(({label,body})=><details key={label} open={label==='Course Overview'}>
+            <summary>{label}<Plus size={18} aria-hidden="true"/></summary>
+            <div className="course-information-body">{body}</div>
+          </details>)}
+        </div>
+        {lessons.length>0&&<><h2 className="practice-list-head">{classroom?'Supporting materials':'Course outline'}</h2>
+        <ol className="practice-list">{lessons.map((lesson,i)=><li key={lesson.id}><span className="practice-index">{String(i+1).padStart(2,'0')}</span><div>
+          {access?<a href={'/learn/'+encodeURIComponent(lesson.id)}>{lesson.title}</a>:<strong>{lesson.title}</strong>}
+          <small>{lesson.has_video?'Practice video':lesson.has_quiz?'Knowledge check':'Reading'}</small>
+        </div>{access?<Play size={17}/>:<LockKeyhole size={16} aria-label="Locked"/>}</li>)}</ol></>}
+      </section>
     </div>
   </section>;
   return detail;

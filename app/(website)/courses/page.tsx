@@ -1,4 +1,4 @@
-import { Intro, CTA } from '@/components/ui';
+import { CTA } from '@/components/ui';
 import Catalog from '@/components/catalog';
 import { catalog } from '@/lib/server';
 import { courseSummary, type Course } from '@/lib/data';
@@ -15,11 +15,16 @@ export default async function Courses() {
   } catch { unavailable=true; }
   return (
     <>
-      <Intro kicker="In-person classes" title="Nail training courses."
-        text="Train in person with Carla. Beginners can start from scratch, and qualified technicians can join a conversion class. Online courses are coming soon."
-        image={{ src: '/nail-floral-960.webp', smallSrc: '/nail-floral-480.webp', alt: 'A close look at a handmade floral set by Savannah Sky' }} />
-      <section className="studio-wrap directory" aria-label="Browse courses">
+      <header className="training-head">
+        <div className="studio-wrap">
+          <span className="academy-eyeline">In person with Carla</span>
+          <h1>Nail training <em>courses</em></h1>
+          <p>Find your first class or add a new technique to your salon menu.</p>
+        </div>
+      </header>
+      <section className="studio-wrap class-directory" aria-label="Browse courses">
         {unavailable?<div className="empty"><h2>The course list is temporarily unavailable.</h2><a className="underlink" href="/courses">Try again</a></div>:<Catalog courses={courses} />}
+        <p className="class-format">All current courses are taught in the salon. Online classes are coming soon.</p>
       </section>
       <CTA />
     </>
