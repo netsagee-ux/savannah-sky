@@ -3,6 +3,7 @@ import {shopId} from './shop';
 import {SumUpError} from './sumup';
 import {imageContentType} from './video-security';
 import {sampleVisibility} from './shop-types';
+import {maxStoredShopPhotoBytes} from '@/lib/editor-form';
 
 const field=(form:FormData,key:string)=>String(form.get(key)??'').trim();
 function pence(value:string,minimum:number) {
@@ -51,7 +52,7 @@ export async function saveProduct(form:FormData) {
   let bytes:Uint8Array|null=null,mime:string|null=null;
   const file=form.get('photo');
   if(file instanceof File && file.size) {
-    if(file.size>2*1024*1024) throw new SumUpError('Choose a photo under 2 MB.',400);
+    if(file.size>maxStoredShopPhotoBytes) throw new SumUpError('The photo was not resized. Open the latest shop editor in a new tab and try again.',400);
     bytes=new Uint8Array(await file.arrayBuffer());mime=imageContentType(bytes);
     if(!mime) throw new SumUpError('Use a JPG, PNG or WebP photo.',400);
   }
