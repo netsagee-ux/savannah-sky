@@ -55,6 +55,19 @@ export default async function Home() {
       <a href="#educator">Meet Carla <ArrowDownRight size={14} aria-hidden="true" /></a>
     </div></nav>
 
+    <section className="home-shop" aria-labelledby="christmas-title" id="christmas">
+      <div className="folio-wrap shop-spread">
+        <div>
+          <span className="folio-label">Christmas at Savannah Sky</span>
+          <h2 id="christmas-title">Give yourself the gift of <em>a new skill.</em></h2>
+          <p>Whether you’re just starting out or ready to build on your nail skills, explore our in-person training with Carla and plan your next chapter for 2027.</p>
+          <Link className="folio-button" href="/courses">Explore classroom courses <ArrowRight size={17} aria-hidden="true" /></Link>
+          <p>Online courses are coming soon.</p>
+        </div>
+        <img src="/nail-red-960.webp" srcSet="/nail-red-480.webp 480w, /nail-red-960.webp 960w" sizes="(max-width: 720px) 90vw, 45vw" loading="lazy" alt="Red manicure from the Savannah Sky salon portfolio" />
+      </div>
+    </section>
+
     <section className="folio-wrap folio-section" id="collection" aria-labelledby="course-edit-title">
       <div className="folio-heading">
         <div><span className="folio-label">In-person training</span><h2 id="course-edit-title">Find your <em>course.</em></h2></div>
